@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% from 'components/recife_branding.html' import render_page_hero %}
+
+{% block title %}Atividades e Tarefas - {{ school_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Início</a></li>
+<li class="breadcrumb-item active">Atividades e Tarefas</li>
+{% endblock %}
+
+{% block content %}
+{{ render_page_hero(
+    'Atividades e Tarefas',
+    'Acompanhe atividades pedagógicas, prazos e publicações por turma.',
+    'list-task',
+    url_for('activities.create') if current_user.has_permission('activities.create') else None,
+    'Nova Atividade'
+) }}
+
+<div class="recife-filter-card card mb-4">
+    <div class="card-body p-3 p-md-4">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="status" class="form-label">Status</label>
+                <select id="status" name="status" class="form-select" onchange="this.form.submit()">
+                    <option value="">Todos os Status</option>
+                    <option value="rascunho" {% if status_filter == 'rascunho' %}selected{% endif %}>Rascunhos</option>
+                    <option value="publicada" {% if status_filter == 'publicada' %}selected{% endif %}>Publicadas</option>
+                    <option value="encerrada" {% if status_filter == 'encerrada' %}selected{% endif %}>Encerradas</option>
+                    <option value="cancelada" {% if status_filter == 'cancelada' %}selected{% endif %}>Canceladas</option>
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Título</th>
+                        <th>Tipo</th>
+                        <th>Turma/Disciplina</th>
+                        <th>Prazo</th>
+                        <th>Status</th>
+                        <th class="text-end pe-4">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in activities.items %}
+                    <tr>
+                        <td class="ps-4">
+                            <strong>{{ item.title }}</strong><br>
+                            <small class="text-muted">Por {{ item.teacher.name }}</small>
+                        </td>
+                        <td><span class="badge bg-primary-subtle text-primary rounded-pill">{{ item.activity_type }}</span></td>
+                        <td>
+                            {{ item.school_class.name }}<br>
+                            <small class="text-muted">{{ item.subject.name }}</small>
+                        </td>
+                        <td>
+                            {% if item.due_date %}
+                                {{ item.due_date.strftime('%d/%m/%Y %H:%M') }}
+                            {% else %}
+                                <span class="text-muted">Sem prazo</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.status == 'rascunho' %}
+                                <span class="status-pill status-pill-neutral">Rascunho</span>
+                            {% elif item.status == 'publicada' %}
+                                <span class="status-pill status-pill-active"><i class="bi bi-check-circle-fill"></i>Publicada</span>
+                            {% elif item.status == 'encerrada' %}
+                                <span class="status-pill status-pill-neutral">Encerrada</span>
+                            {% elif item.status == 'cancelada' %}
+                                <span class="status-pill status-pill-inactive"><i class="bi bi-x-circle-fill"></i>Cancelada</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="d-inline-flex gap-1">
+                                <a href="{{ url_for('activities.detail', id=item.id) }}" class="btn btn-action-circle" title="Ver"><i class="bi bi-eye"></i></a>
+                                {% if current_user.has_permission('activities.edit') %}
+                                <a href="{{ url_for('activities.edit', id=item.id) }}" class="btn btn-action-circle" title="Editar"><i class="bi bi-pencil"></i></a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">Nenhuma atividade encontrada.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if activities.pages > 1 %}
+    <div class="card-footer py-3">
+        <nav aria-label="Navegação de atividades">
+            <ul class="pagination justify-content-center mb-0">
+                <li class="page-item {% if not activities.has_prev %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('activities.index', page=activities.prev_num, status=status_filter) if activities.has_prev else '#' }}">Anterior</a>
+                </li>
+                {% for p in activities.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if p %}
+                        <li class="page-item {% if p == activities.page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('activities.index', page=p, status=status_filter) }}">{{ p }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {% if not activities.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('activities.index', page=activities.next_num, status=status_filter) if activities.has_next else '#' }}">Próxima</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% from 'components/stat_card.html' import render_stat_card %}
+{% from 'components/empty_state.html' import render_empty_state %}
+{% from 'components/recife_branding.html' import render_page_hero %}
+
+{% block title %}Dashboard - Aluno{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Dashboard</li>
+{% endblock %}
+
+{% block content %}
+{{ render_page_hero(
+    'Meu Painel Escolar',
+    'Acompanhe suas aulas, frequência, avaliações e atividades.',
+    'mortarboard-fill'
+) }}
+
+<!-- Indicadores -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-3 col-md-6">
+        {{ render_stat_card('Minhas Turmas', data.my_classes|length, 'briefcase-fill', 'primary') }}
+    </div>
+    <div class="col-xl-3 col-md-6">
+        {{ render_stat_card('Próx. Avaliações', data.upcoming_assessments|length, 'calendar-check-fill', 'warning') }}
+    </div>
+    <div class="col-xl-3 col-md-6">
+        {{ render_stat_card('Atividades', data.recent_activities|length, 'journal-text', 'info') }}
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card recife-stat-card stat-success h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <div class="recife-stat-title mb-2">Frequência</div>
+                        <div class="recife-stat-value">{{ data.frequency.percent }}%</div>
+                        <small class="text-muted">{{ data.frequency.presents }} presenças de {{ data.frequency.total }} aulas</small>
+                    </div>
+                    <div class="recife-stat-icon flex-shrink-0">
+                        <i class="bi bi-graph-up-arrow"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Aulas de Hoje -->
+    <div class="col-xl-4 col-lg-5">
+        <div class="card h-100">
+            <div class="card-header py-3">
+                <h6 class="m-0 fw-bold">Minhas Aulas Hoje</h6>
+            </div>
+            <div class="card-body p-0">
+                {% if data.todays_classes %}
+                    <div class="list-group list-group-flush">
+                        {% for sch in data.todays_classes %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+                            <div>
+                                <h6 class="mb-0 fw-bold">{{ sch.start_time.strftime('%H:%M') }} - {{ sch.end_time.strftime('%H:%M') }}</h6>
+                                <small class="text-muted">{{ sch.subject.name }} ({{ sch.teacher.full_name }})</small>
+                            </div>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill"><i class="bi bi-door-open"></i> {{ sch.school_class.room or 'Sala?' }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    {{ render_empty_state('Nenhuma aula programada para hoje.', 'emoji-smile') }}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Próximas Avaliações -->
+    <div class="col-xl-8 col-lg-7">
+        <div class="card h-100">
+            <div class="card-header py-3">
+                <h6 class="m-0 fw-bold">Próximas Avaliações</h6>
+            </div>
+            <div class="card-body p-0">
+                {% if data.upcoming_assessments %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Data</th>
+                                    <th>Disciplina</th>
+                                    <th>Avaliação</th>
+                                    <th class="pe-4">Professor</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ass in data.upcoming_assessments %}
+                                <tr>
+                                    <td class="ps-4"><span class="fw-bold">{{ ass.date.strftime('%d/%m/%Y') }}</span></td>
+                                    <td>{{ ass.subject.name }}</td>
+                                    <td><strong>{{ ass.title }}</strong></td>
+                                    <td class="pe-4"><small class="text-muted">{{ ass.teacher.full_name }}</small></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    {{ render_empty_state('Nenhuma avaliação próxima.', 'stars') }}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Atividades Recentes -->
+    <div class="col-xl-6 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-3">
+                <h6 class="m-0 fw-bold">Atividades e Tarefas Recentes</h6>
+            </div>
+            <div class="card-body p-0">
+                {% if data.recent_activities %}
+                    <div class="list-group list-group-flush">
+                        {% for act in data.recent_activities %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+                            <div>
+                                <h6 class="mb-0 fw-bold">{{ act.title }} <span class="badge bg-secondary-subtle text-secondary ms-1">{{ act.activity_type }}</span></h6>
+                                <small class="text-muted">{{ act.subject.name }} ({{ act.teacher.name }})</small>
+                            </div>
+                            {% if act.due_date %}
+                            <span class="badge bg-primary-subtle text-primary rounded-pill"><i class="bi bi-calendar-event"></i> {{ act.due_date.strftime('%d/%m') }}</span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    {{ render_empty_state('Nenhuma atividade recente.', 'journal-text') }}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Próximos Eventos -->
+    <div class="col-xl-6 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-3">
+                <h6 class="m-0 fw-bold">Próximos Eventos</h6>
+            </div>
+            <div class="card-body p-0">
+                {% if data.upcoming_events %}
+                    <div class="list-group list-group-flush">
+                        {% for ev in data.upcoming_events %}
+                        <div class="list-group-item py-3 px-4">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1 fw-bold">{{ ev.title }} <span class="badge bg-primary-subtle text-primary ms-1">{{ ev.event_type }}</span></h6>
+                                <small class="text-muted">{{ ev.start_datetime.strftime('%d/%m/%Y') }}</small>
+                            </div>
+                            <p class="mb-0 small text-muted">{{ ev.location }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    {{ render_empty_state('Nenhum evento próximo.', 'calendar-event') }}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

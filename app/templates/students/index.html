@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% from 'components/empty_state.html' import render_empty_state %}
+{% from 'components/recife_branding.html' import render_page_hero %}
+
+{% block title %}Alunos - {{ school_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Início</a></li>
+<li class="breadcrumb-item active">Alunos</li>
+{% endblock %}
+
+{% block content %}
+{{ render_page_hero(
+    'Alunos',
+    'Acompanhe o cadastro e a situação escolar dos estudantes matriculados.',
+    'people-fill',
+    url_for('students.create') if current_user.has_permission('students.create') else None,
+    'Novo Aluno'
+) }}
+
+<!-- Filtros -->
+<div class="recife-filter-card card mb-4">
+    <div class="card-body p-3 p-md-4">
+        <form method="GET" action="{{ url_for('students.index') }}" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label for="q" class="form-label">Buscar</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" id="q" name="q" value="{{ query }}" placeholder="Buscar por nome ou CPF...">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label for="status" class="form-label">Status</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">Todos os status</option>
+                    <option value="ativo" {% if status == 'ativo' %}selected{% endif %}>Ativo</option>
+                    <option value="inativo" {% if status == 'inativo' %}selected{% endif %}>Inativo</option>
+                    <option value="transferido" {% if status == 'transferido' %}selected{% endif %}>Transferido</option>
+                    <option value="concluido" {% if status == 'concluido' %}selected{% endif %}>Concluído</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                    <i class="bi bi-funnel-fill me-2"></i>Filtrar
+                </button>
+                {% if query or status %}
+                <a href="{{ url_for('students.index') }}" class="btn btn-outline-secondary">Limpar</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabela -->
+<div class="card">
+    <div class="card-body p-0">
+        {% if pagination.items %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Nome</th>
+                        <th>Nascimento</th>
+                        <th>Turma Atual</th>
+                        <th>Responsável Principal</th>
+                        <th>Status</th>
+                        <th class="text-end pe-4">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in pagination.items %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="recife-avatar">
+                                    {{ (student.social_name or student.full_name)[:2].upper() }}
+                                </div>
+                                <div>
+                                    <div class="fw-bold text-dark">{{ student.social_name or student.full_name }}</div>
+                                    {% if student.social_name %}
+                                    <small class="text-muted">Civil: {{ student.full_name }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ student.birth_date.strftime('%d/%m/%Y') if student.birth_date else '-' }}</td>
+                        <td>
+                            {% set active_enroll = student.enrollments.filter_by(status='ativa').first() %}
+                            {% if active_enroll %}
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">{{ active_enroll.school_class.name }}</span>
+                            {% else %}
+                                <span class="text-muted small">Sem turma ativa</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% set primary = student.guardian_links.filter_by(is_primary=True).first() %}
+                            {% if primary %}
+                                {{ primary.guardian.full_name }} <small class="text-muted">({{ primary.relationship }})</small>
+                            {% else %}
+                                <span class="text-muted small">Não definido</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if student.status == 'ativo' %}
+                                <span class="status-pill status-pill-active"><i class="bi bi-check-circle-fill"></i>Ativo</span>
+                            {% elif student.status == 'inativo' %}
+                                <span class="status-pill status-pill-inactive"><i class="bi bi-x-circle-fill"></i>Inativo</span>
+                            {% elif student.status == 'transferido' %}
+                                <span class="status-pill status-pill-warning"><i class="bi bi-arrow-left-right"></i>Transferido</span>
+                            {% else %}
+                                <span class="status-pill status-pill-neutral">Concluído</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="d-inline-flex gap-1">
+                                <a href="{{ url_for('students.detail', student_id=student.id) }}" class="btn btn-action-circle" title="Ver Detalhes">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if current_user.has_permission('students.edit') %}
+                                <a href="{{ url_for('students.edit', student_id=student.id) }}" class="btn btn-action-circle" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagination.pages > 1 %}
+        <div class="card-footer py-3">
+            <nav aria-label="Navegação de páginas">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('students.index', page=pagination.prev_num, q=query, status=status) if pagination.has_prev else '#' }}">Anterior</a>
+                    </li>
+                    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if p %}
+                        <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('students.index', page=p, q=query, status=status) }}">{{ p }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('students.index', page=pagination.next_num, q=query, status=status) if pagination.has_next else '#' }}">Próxima</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="py-5">
+            {{ render_empty_state('Nenhum aluno encontrado.', 'people') }}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
