@@ -51,9 +51,37 @@ def can_manage_guardians(user):
     """Verifica se o usuário pode gerenciar responsáveis do aluno."""
     return user.role.name in ['admin', 'secretaria']
 
-def search_students(query=None, status=None, class_id=None, page=1, per_page=20):
-    """Realiza busca e paginação de alunos."""
+def search_students(query=None, status=None, class_id=None, page=1, per_page=20, user=None):
+    """Realiza busca e paginação de alunos com isolamento RBAC/OLA."""
     base_query = Student.query
+
+    if user is not None:
+        role_name = user.role.name
+        if role_name == 'aluno':
+            student_id = getattr(user.student_profile, 'id', None)
+            base_query = base_query.filter(Student.id == student_id) if student_id else base_query.filter(Student.id == -1)
+        elif role_name == 'responsavel':
+            guardian_id = getattr(user.guardian_profile, 'id', None)
+            if guardian_id:
+                from app.models.student_guardian import StudentGuardian
+                base_query = base_query.join(StudentGuardian).filter(StudentGuardian.guardian_id == guardian_id)
+            else:
+                base_query = base_query.filter(Student.id == -1)
+        elif role_name == 'professor':
+            teacher_id = getattr(user.teacher_profile, 'id', None)
+            if teacher_id:
+                from app.models.class_teacher import ClassTeacher
+                from app.models.enrollment import Enrollment
+                class_ids = [tc.class_id for tc in ClassTeacher.query.filter_by(teacher_id=teacher_id).all()]
+                if class_ids:
+                    base_query = base_query.join(Enrollment).filter(
+                        Enrollment.school_class_id.in_(class_ids),
+                        Enrollment.status == 'ativa'
+                    ).distinct()
+                else:
+                    base_query = base_query.filter(Student.id == -1)
+            else:
+                base_query = base_query.filter(Student.id == -1)
     
     if query:
         search_term = f"%{query}%"

@@ -86,10 +86,14 @@ def calculate_student_attendance(student_id, school_class_id, subject_id=None):
     attendances = query.all()
     
     total = len(attendances)
+    min_perc = _get_min_attendance()
+    alert_perc = min_perc + 5.0
+
     if total == 0:
         return {
             'total': 0, 'present': 0, 'absent': 0, 'justified': 0,
-            'percentage': 100.0, 'status': 'Sem dados suficientes'
+            'percentage': 100.0, 'status': 'Sem dados suficientes',
+            'min_perc': min_perc, 'alert_perc': alert_perc
         }
         
     present = sum(1 for a in attendances if a.present)
@@ -102,9 +106,6 @@ def calculate_student_attendance(student_id, school_class_id, subject_id=None):
     # Ou podemos simplesmente usar (present + justified) / total.
     # Para ser neutro: percentage = (present + justified) / total * 100
     percentage = ((present + justified) / total) * 100
-    
-    min_perc = _get_min_attendance()
-    alert_perc = min_perc + 5.0
     
     if percentage < min_perc:
         status_label = 'Abaixo do mínimo'

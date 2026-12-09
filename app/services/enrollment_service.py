@@ -7,6 +7,8 @@ from app.services.audit_service import log_action
 def can_view_enrollment(user, enrollment=None):
     if user.role.name in ['admin', 'secretaria']:
         return True
+    if not user.profile:
+        return False
     if user.role.name == 'professor' and enrollment:
         # Verifica se o professor dá aula na turma dessa matrícula
         return enrollment.school_class.teacher_links.filter_by(teacher_id=user.profile.id).first() is not None
@@ -38,11 +40,20 @@ def get_enrollments(user, page=1, per_page=10, search='', status='', year_id='',
     query = Enrollment.query.join(Student).join(SchoolClass)
     
     if user.role.name == 'professor':
-        query = query.filter(SchoolClass.teacher_links.any(teacher_id=user.profile.id))
+        if not user.profile:
+            query = query.filter(Enrollment.id == -1)
+        else:
+            query = query.filter(SchoolClass.teacher_links.any(teacher_id=user.profile.id))
     elif user.role.name == 'responsavel':
-        query = query.filter(Student.guardian_links.any(guardian_id=user.profile.id))
+        if not user.profile:
+            query = query.filter(Enrollment.id == -1)
+        else:
+            query = query.filter(Student.guardian_links.any(guardian_id=user.profile.id))
     elif user.role.name == 'aluno':
-        query = query.filter(Enrollment.student_id == user.profile.id)
+        if not user.profile:
+            query = query.filter(Enrollment.id == -1)
+        else:
+            query = query.filter(Enrollment.student_id == user.profile.id)
 
     if search:
         search_term = f"%{search}%"

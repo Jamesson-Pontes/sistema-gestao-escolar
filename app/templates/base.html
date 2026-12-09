@@ -86,14 +86,14 @@
                 </li>
                 {% endif %}
 
-                {% if current_user.has_any_permission('students.view', 'guardians.view', 'teachers.view', 'employees.view', 'classes.view', 'subjects.view', 'enrollments.view') %}
+                {% if current_user.has_any_permission('guardians.view', 'teachers.view', 'employees.view', 'classes.view', 'subjects.view', 'enrollments.view') or (current_user.has_permission('students.view') and current_user.role.name in ['admin', 'secretaria', 'professor']) %}
                 <!-- Gestão Escolar -->
                 <li class="nav-item mt-3">
                     <small class="nav-section-title text-uppercase">Gestão Escolar</small>
                 </li>
                 {% endif %}
 
-                {% if current_user.has_permission('students.view') %}
+                {% if current_user.has_permission('students.view') and current_user.role.name in ['admin', 'secretaria', 'professor'] %}
                 <li class="nav-item">
                     <a class="nav-link {% if request.endpoint and request.endpoint.startswith('students.') %}active{% endif %}" href="{{ url_for('students.index') }}">
                         <i class="bi bi-people"></i>
@@ -163,7 +163,20 @@
                 </li>
                 {% endif %}
 
-                {% if current_user.has_permission('grades.view') and current_user.has_permission('assessments.view') %}
+                {% if current_user.role.name == 'aluno' and current_user.student_profile %}
+                <li class="nav-item">
+                    <a class="nav-link {% if request.endpoint == 'academic.report_card' %}active{% endif %}" href="{{ url_for('academic.report_card', student_id=current_user.student_profile.id) }}">
+                        <i class="bi bi-journal-text"></i>
+                        <span>Meu Boletim</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.endpoint == 'attendance.student_report' %}active{% endif %}" href="{{ url_for('attendance.student_report', student_id=current_user.student_profile.id) }}">
+                        <i class="bi bi-calendar-check"></i>
+                        <span>Minha Frequência</span>
+                    </a>
+                </li>
+                {% elif current_user.has_permission('grades.view') and current_user.has_permission('assessments.view') %}
                 <li class="nav-item">
                     <a class="nav-link {% if request.endpoint == 'assessments.grades' %}active{% endif %}" href="{{ url_for('assessments.index') }}">
                         <i class="bi bi-journal-text"></i>

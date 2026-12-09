@@ -6,6 +6,8 @@ from app.services.audit_service import log_action
 def can_view_class(user, school_class):
     if user.role.name in ['admin', 'secretaria']:
         return True
+    if not user.profile:
+        return False
     if user.role.name == 'professor':
         # Professor pode ver as turmas que ele leciona
         return school_class.teacher_links.filter_by(teacher_id=user.profile.id).first() is not None
@@ -13,13 +15,13 @@ def can_view_class(user, school_class):
         # Responsável só pode ver a turma dos seus filhos
         for student in user.profile.students:
             for enrollment in student.enrollments.filter_by(status='ativa').all():
-                if enrollment.class_id == school_class.id:
+                if enrollment.school_class_id == school_class.id:
                     return True
         return False
     if user.role.name == 'aluno':
         # Aluno só pode ver sua própria turma
         for enrollment in user.profile.enrollments.filter_by(status='ativa').all():
-            if enrollment.class_id == school_class.id:
+            if enrollment.school_class_id == school_class.id:
                 return True
         return False
     return False
@@ -38,7 +40,10 @@ def get_classes(user, page=1, per_page=10, search='', status='', shift='', year_
     
     # RBAC: Professor vê só suas turmas, alunos/pais não listam todas, etc.
     if user.role.name == 'professor':
-        query = query.join(ClassTeacher).filter(ClassTeacher.teacher_id == user.profile.id)
+        if not user.profile:
+            query = query.filter(SchoolClass.id == -1)
+        else:
+            query = query.join(ClassTeacher).filter(ClassTeacher.teacher_id == user.profile.id)
     elif user.role.name in ['aluno', 'responsavel']:
         # Geralmente não acessam a lista de turmas global, mas vamos bloquear no nível da rota
         query = query.filter(SchoolClass.id == -1)

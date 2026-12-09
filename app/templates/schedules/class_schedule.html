@@ -7,9 +7,15 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="h4 mb-0 text-gray-800">Grade de Horários - {{ school_class.name }}</h2>
         <div>
-            <a href="{{ url_for('school_classes.detail', id=school_class.id) }}" class="btn btn-outline-secondary">
+            {% if current_user.role.name in ['admin', 'secretaria', 'professor'] %}
+            <a href="{{ url_for('classes.detail', id=school_class.id) }}" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left"></i> Voltar à Turma
             </a>
+            {% else %}
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Voltar ao Painel
+            </a>
+            {% endif %}
             {% if current_user.has_permission('schedules.create') %}
             <a href="{{ url_for('schedules.create', class_id=school_class.id) }}" class="btn btn-primary">
                 <i class="bi bi-plus-lg"></i> Novo Horário

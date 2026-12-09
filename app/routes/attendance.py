@@ -26,7 +26,8 @@ def index():
     if current_user.role.name == 'professor':
         teacher = Teacher.query.filter_by(user_id=current_user.id).first()
         if not teacher:
-            abort(403)
+            flash('Perfil de professor não vinculado ao seu usuário.', 'warning')
+            return redirect(url_for('main.dashboard'))
             
         teacher_class_ids = {ct.class_id for ct in teacher.class_links}
         for s in teacher.schedules:
@@ -154,6 +155,10 @@ def student_report(student_id):
         guardian = Guardian.query.filter_by(user_id=current_user.id).first()
         if not guardian or student not in guardian.students:
             abort(403)
+    elif current_user.role.name == 'professor':
+        from app.services.student_service import can_view_student
+        if not can_view_student(current_user, student):
+            abort(403)
             
     enrollment = Enrollment.query.filter_by(student_id=student_id).order_by(Enrollment.enrollment_date.desc()).first()
     if not enrollment:
@@ -176,6 +181,14 @@ def student_report(student_id):
 @permission_required('attendance.edit')
 def edit(id):
     att = Attendance.query.get_or_404(id)
+    if current_user.role.name == 'professor':
+        teacher = Teacher.query.filter_by(user_id=current_user.id).first()
+        if not teacher:
+            flash('Perfil de professor não vinculado ao seu usuário.', 'warning')
+            return redirect(url_for('main.dashboard'))
+        from app.services.class_service import can_view_class
+        if not can_view_class(current_user, att.school_class):
+            abort(403)
     form = AttendanceEditForm()
     
     if request.method == 'GET':

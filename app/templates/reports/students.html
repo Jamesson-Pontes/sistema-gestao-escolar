@@ -41,7 +41,7 @@
                         <option value="">Todas</option>
                         {% for c in classes %}
                         <option value="{{ c.id }}" {% if filters.school_class_id == c.id %}selected{% endif %}>{{ c.name }}</option>
-                        {% endendfor %}
+                        {% endfor %}
                     </select>
                 </div>
                 <div class="col-md-3">

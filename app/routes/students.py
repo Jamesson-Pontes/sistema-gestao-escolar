@@ -28,7 +28,7 @@ def index():
     if per_page not in [10, 20, 50]:
         per_page = 20
 
-    pagination = search_students(query=query, status=status, page=page, per_page=per_page)
+    pagination = search_students(query=query, status=status, page=page, per_page=per_page, user=current_user)
     return render_template('students/index.html', pagination=pagination, query=query, status=status)
 
 @students_bp.route('/novo', methods=['GET', 'POST'])

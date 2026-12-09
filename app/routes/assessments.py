@@ -16,11 +16,27 @@ def index():
     page = request.args.get('page', 1, type=int)
     query = Assessment.query.filter_by(status='ativa')
     
-    # Se for professor, filtrar apenas avaliações das turmas que leciona
+    # Filtrar avaliações por perfil (OLA)
     if current_user.role.name == 'professor':
         teacher = Teacher.query.filter_by(user_id=current_user.id).first()
         if teacher:
             query = query.filter_by(teacher_id=teacher.id)
+        else:
+            query = query.filter(Assessment.id == -1)
+    elif current_user.role.name == 'aluno':
+        if current_user.profile:
+            class_ids = [e.school_class_id for e in current_user.profile.enrollments.filter_by(status='ativa').all()]
+            query = query.filter(Assessment.school_class_id.in_(class_ids)) if class_ids else query.filter(Assessment.id == -1)
+        else:
+            query = query.filter(Assessment.id == -1)
+    elif current_user.role.name == 'responsavel':
+        if current_user.profile:
+            class_ids = []
+            for s in current_user.profile.students:
+                class_ids.extend([e.school_class_id for e in s.enrollments.filter_by(status='ativa').all()])
+            query = query.filter(Assessment.school_class_id.in_(class_ids)) if class_ids else query.filter(Assessment.id == -1)
+        else:
+            query = query.filter(Assessment.id == -1)
             
     assessments = query.order_by(Assessment.date.desc()).paginate(page=page, per_page=20)
     return render_template('assessments/list.html', assessments=assessments)
