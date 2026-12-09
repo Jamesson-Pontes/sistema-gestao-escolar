@@ -1,0 +1,1013 @@
+/* ============================================
+   SISTEMA DE GESTÃO ESCOLAR - Identidade Recife
+   Prefeitura do Recife · Secretaria de Educação
+   ============================================ */
+
+/* --- Variáveis CSS --- */
+:root {
+    --sidebar-width: 264px;
+    --navbar-height: 64px;
+
+    --recife-navy: #00205b;
+    --recife-blue-deep: #002c84;
+    --recife-blue-dark: #001c5c;
+    --recife-blue: #0047b3;
+    --recife-blue-mid: #0d6efd;
+    --recife-sky: #0088ff;
+    --recife-gold: #ffd200;
+
+    --recife-canvas: #f3f7fc;
+    --recife-surface: #ffffff;
+    --recife-surface-subtle: #f8fbff;
+    --recife-border: #e3ebf6;
+    --recife-input-border: #d5e0ee;
+    --recife-text: #0f294d;
+    --recife-muted: #5a6b84;
+
+    --sidebar-text: rgba(255, 255, 255, 0.86);
+    --sidebar-text-active: #ffffff;
+    --sidebar-section-title: rgba(219, 234, 254, 0.72);
+
+    --primary-color: #0047b3;
+    --primary-light: #0d6efd;
+    --font-sans: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* --- Base --- */
+html, body {
+    min-height: 100%;
+}
+
+body {
+    font-family: var(--font-sans);
+    background-color: var(--recife-canvas);
+    background-image:
+        radial-gradient(circle at 92% 18%, rgba(59, 130, 246, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 18% 85%, rgba(14, 165, 233, 0.06) 0%, transparent 40%);
+    color: var(--recife-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+a {
+    color: var(--recife-blue);
+}
+
+a:hover {
+    color: var(--recife-blue-deep);
+}
+
+/* --- Sidebar --- */
+.sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+    background: linear-gradient(180deg, #0044b3 0%, #002c84 58%, #001b57 100%);
+    color: var(--sidebar-text);
+    transition: margin-left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.28s ease;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1040;
+    overflow: hidden;
+    padding: 1.05rem 0.9rem 0.9rem !important;
+    box-shadow: 4px 0 24px rgba(0, 28, 92, 0.16);
+}
+
+#sidebarMenu {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 2px;
+    margin-bottom: 0 !important;
+    flex-wrap: nowrap;
+}
+
+#sidebarMenu::-webkit-scrollbar {
+    width: 4px;
+}
+
+#sidebarMenu::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#sidebarMenu::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 2px;
+}
+
+.sidebar-wave-bg {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 44px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.95;
+}
+
+.sidebar-wave-bg svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.sidebar-watermark {
+    position: absolute;
+    left: 16%;
+    top: 44%;
+    width: 190px;
+    height: 190px;
+    color: #ffffff;
+    opacity: 0.045;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.sidebar > *:not(.sidebar-wave-bg):not(.sidebar-watermark) {
+    position: relative;
+    z-index: 1;
+}
+
+/* Brand Lockup Recife + Secretaria de Educação */
+.sidebar-brand {
+    color: #ffffff;
+    padding: 0.25rem 0.25rem 0.75rem;
+    margin-bottom: 0.45rem !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sidebar-brand:hover {
+    color: #ffffff;
+}
+
+.sidebar-brand-logo {
+    width: 100%;
+    max-width: 218px;
+    height: auto;
+    max-height: 62px;
+    object-fit: contain;
+    display: block;
+}
+
+.sidebar-crest {
+    width: 34px;
+    height: 38px;
+    color: #ffffff;
+    flex-shrink: 0;
+}
+
+.sidebar-brand-city {
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: #ffffff;
+}
+
+.sidebar-brand-pref {
+    font-size: 0.52rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    line-height: 1.3;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.sidebar-brand-sep {
+    width: 1px;
+    height: 30px;
+    background: rgba(255, 255, 255, 0.28);
+    flex-shrink: 0;
+}
+
+.sidebar-brand-dept {
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: rgba(255, 255, 255, 0.95);
+}
+
+.sidebar-divider {
+    border-color: rgba(255, 255, 255, 0.14);
+    margin: 0.65rem 0;
+}
+
+.sidebar .nav-link {
+    color: var(--sidebar-text);
+    padding: 0.42rem 0.8rem;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    margin-bottom: 2px;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.sidebar .nav-link i {
+    font-size: 1rem;
+    opacity: 0.92;
+    width: 1.15rem;
+    text-align: center;
+}
+
+.sidebar .nav-link:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.sidebar .nav-link.active {
+    color: #ffffff;
+    background: linear-gradient(90deg, #0073ff 0%, #0095ff 100%);
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(0, 119, 255, 0.36);
+}
+
+.sidebar .nav-link.active i {
+    opacity: 1;
+}
+
+.nav-section-title {
+    font-size: 0.67rem;
+    letter-spacing: 0.09em;
+    color: var(--sidebar-section-title);
+    padding: 0.35rem 0.85rem 0.25rem;
+    display: block;
+    font-weight: 700;
+}
+
+.sidebar-footer {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    padding-bottom: 1.35rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+}
+
+.sidebar-footer .nav-link {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.85) !important;
+    background: rgba(0, 18, 61, 0.35);
+    backdrop-filter: blur(4px);
+}
+
+.sidebar-footer .nav-link:hover {
+    color: #ffffff !important;
+    background-color: rgba(220, 38, 38, 0.72);
+}
+
+/* --- Conteúdo Principal --- */
+#page-content-wrapper {
+    margin-left: var(--sidebar-width);
+    transition: margin-left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.page-main-container {
+    flex: 1 0 auto;
+    padding: 1.35rem 1.75rem 2rem !important;
+}
+
+/* --- Navbar Superior --- */
+.top-navbar {
+    height: var(--navbar-height);
+    background-color: var(--recife-surface) !important;
+    border-bottom: 1px solid var(--recife-border) !important;
+    box-shadow: 0 2px 12px rgba(10, 36, 99, 0.04) !important;
+    padding-inline: 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+#sidebarToggle {
+    color: var(--recife-navy);
+    padding: 0.35rem 0.55rem;
+    border-radius: 8px;
+}
+
+#sidebarToggle:hover {
+    background-color: #eef4ff;
+    color: var(--recife-blue);
+}
+
+.recife-breadcrumb {
+    --bs-breadcrumb-divider: '›';
+    font-size: 0.875rem;
+}
+
+.recife-breadcrumb .breadcrumb-item a {
+    color: var(--recife-blue);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.recife-breadcrumb .breadcrumb-item a:hover {
+    text-decoration: underline;
+}
+
+.recife-breadcrumb .breadcrumb-item.active {
+    color: var(--recife-muted);
+    font-weight: 500;
+}
+
+.recife-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+    color: #94a3b8;
+    font-size: 1rem;
+    line-height: 1.2;
+}
+
+.navbar-bell-btn {
+    color: var(--recife-navy) !important;
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background-color 0.18s ease;
+}
+
+.navbar-bell-btn:hover {
+    background-color: #eef4ff;
+    color: var(--recife-blue) !important;
+}
+
+.navbar-user-pill {
+    padding: 0.3rem 0.65rem 0.3rem 0.35rem !important;
+    border-radius: 999px;
+    color: var(--recife-navy) !important;
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition: background-color 0.18s ease;
+}
+
+.navbar-user-pill:hover {
+    background-color: #eef4ff;
+}
+
+.navbar-user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0047b3, #0088ff);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0, 71, 179, 0.25);
+}
+
+/* --- Hero Header Recife --- */
+.recife-page-hero {
+    position: relative;
+    border-radius: 18px;
+    padding: 1.15rem 1.5rem;
+    background: linear-gradient(110deg, rgba(255, 255, 255, 0.72) 0%, rgba(226, 239, 255, 0.62) 60%, rgba(191, 219, 254, 0.55) 100%);
+    border: 1px solid rgba(203, 222, 248, 0.8);
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(10, 36, 99, 0.04);
+}
+
+.recife-hero-backdrop {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    overflow: hidden;
+}
+
+.recife-skyline-svg {
+    width: 68%;
+    min-width: 440px;
+    height: 100%;
+    opacity: 0.9;
+}
+
+.recife-hero-content {
+    position: relative;
+    z-index: 1;
+}
+
+.hero-icon-badge {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #0077ff 0%, #0095ff 100%);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    box-shadow: 0 8px 18px rgba(0, 119, 255, 0.28);
+}
+
+.recife-hero-title {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--recife-navy);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+}
+
+.recife-hero-subtitle {
+    font-size: 0.92rem;
+    color: var(--recife-muted);
+    font-weight: 500;
+}
+
+/* Títulos padrão em páginas sem hero macro */
+.page-main-container h2,
+.page-main-container h1.h3 {
+    color: var(--recife-navy);
+    font-weight: 800;
+    letter-spacing: -0.015em;
+}
+
+/* --- Cards & Filtros --- */
+.card {
+    background-color: var(--recife-surface);
+    border: 1px solid var(--recife-border);
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(10, 36, 99, 0.05) !important;
+    overflow: hidden;
+}
+
+.card-header {
+    background-color: var(--recife-surface) !important;
+    border-bottom: 1px solid var(--recife-border);
+    font-weight: 700;
+    color: var(--recife-navy);
+}
+
+.card-footer {
+    background-color: var(--recife-surface) !important;
+    border-top: 1px solid var(--recife-border);
+}
+
+.recife-filter-card {
+    border-radius: 16px;
+    border: 1px solid var(--recife-border);
+    background-color: var(--recife-surface);
+    box-shadow: 0 8px 24px rgba(10, 36, 99, 0.05);
+}
+
+.recife-filter-card .form-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--recife-navy);
+    margin-bottom: 0.4rem;
+}
+
+/* --- Dashboard KPI Stat Cards --- */
+.recife-stat-card {
+    border-radius: 16px;
+    border: 1px solid var(--recife-border);
+    background: var(--recife-surface);
+    box-shadow: 0 8px 24px rgba(10, 36, 99, 0.05) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.recife-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(10, 36, 99, 0.1) !important;
+}
+
+.recife-stat-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--stat-accent, var(--recife-blue));
+}
+
+.recife-stat-card.stat-primary { --stat-accent: #0052cc; --stat-icon-bg: rgba(0, 82, 204, 0.1); --stat-icon-color: #0052cc; }
+.recife-stat-card.stat-success { --stat-accent: #16a34a; --stat-icon-bg: rgba(22, 163, 74, 0.12); --stat-icon-color: #15803d; }
+.recife-stat-card.stat-warning { --stat-accent: #eab308; --stat-icon-bg: rgba(234, 179, 8, 0.14); --stat-icon-color: #b45309; }
+.recife-stat-card.stat-info    { --stat-accent: #0284c7; --stat-icon-bg: rgba(2, 132, 199, 0.12); --stat-icon-color: #0369a1; }
+.recife-stat-card.stat-danger  { --stat-accent: #dc2626; --stat-icon-bg: rgba(220, 38, 38, 0.12); --stat-icon-color: #b91c1c; }
+
+.recife-stat-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--recife-muted);
+}
+
+.recife-stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--recife-navy);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.recife-stat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background-color: var(--stat-icon-bg, rgba(0, 82, 204, 0.1));
+    color: var(--stat-icon-color, #0052cc);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+}
+
+.dashboard-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+/* --- Formulários e Inputs --- */
+.form-control,
+.form-select {
+    border-color: var(--recife-input-border);
+    border-radius: 10px;
+    color: var(--recife-text);
+    padding: 0.5rem 0.85rem;
+    font-size: 0.92rem;
+    min-height: 44px;
+}
+
+.form-select {
+    padding-right: 2.25rem;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+.form-select::picker-icon {
+    display: none;
+}
+
+.recife-filter-card .btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.input-group-text {
+    border-color: var(--recife-input-border);
+    border-radius: 10px 0 0 10px;
+    color: var(--recife-muted);
+    background-color: #ffffff;
+}
+
+.input-group > .form-control {
+    border-radius: 0 10px 10px 0;
+}
+
+.input-group > .form-control:first-child {
+    border-radius: 10px 0 0 10px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--recife-sky);
+    box-shadow: 0 0 0 3px rgba(0, 119, 255, 0.14);
+}
+
+/* --- Botões --- */
+.btn {
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0.55rem 1.05rem;
+    transition: all 0.18s ease;
+}
+
+.btn-sm {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.82rem;
+    border-radius: 8px;
+}
+
+.btn-primary,
+.recife-btn-primary {
+    background: linear-gradient(135deg, #0047b3 0%, #005ae0 100%);
+    border-color: #0047b3;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 71, 179, 0.22);
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.recife-btn-primary:hover,
+.recife-btn-primary:focus {
+    background: linear-gradient(135deg, #003a94 0%, #004ec4 100%);
+    border-color: #003a94;
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(0, 71, 179, 0.3);
+}
+
+.btn-outline-primary {
+    color: var(--recife-blue);
+    border-color: rgba(0, 71, 179, 0.35);
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--recife-blue);
+    border-color: var(--recife-blue);
+    color: #ffffff;
+}
+
+.btn-action-circle {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50% !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid rgba(0, 71, 179, 0.35);
+    color: var(--recife-blue);
+    background-color: #ffffff;
+}
+
+.btn-action-circle:hover {
+    background-color: #e8f1ff;
+    border-color: var(--recife-blue);
+    color: var(--recife-navy);
+}
+
+/* --- Tabelas --- */
+.table {
+    margin-bottom: 0;
+    color: var(--recife-text);
+}
+
+.table thead th {
+    background-color: var(--recife-surface-subtle) !important;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #0a357a;
+    border-top: none;
+    border-bottom: 1px solid var(--recife-border);
+    padding: 0.9rem 1rem;
+    white-space: nowrap;
+}
+
+.table tbody td {
+    padding: 0.95rem 1rem;
+    border-bottom-color: #eef3fa;
+    vertical-align: middle;
+}
+
+.table-hover > tbody > tr:hover > * {
+    background-color: #f5f9ff;
+}
+
+/* Avatares com iniciais */
+.recife-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0047b3 0%, #0d6efd 100%);
+    color: #ffffff;
+    font-size: 0.88rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(0, 71, 179, 0.22);
+}
+
+/* --- Badges & Status Pills --- */
+.badge {
+    font-weight: 600;
+    padding: 0.42em 0.78em;
+    font-size: 0.78rem;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+}
+
+.status-pill-active {
+    background-color: #dcfce7;
+    color: #15803d;
+    border-color: #bbf7d0;
+}
+
+.status-pill-inactive {
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+
+.status-pill-warning {
+    background-color: #fef3c7;
+    color: #b45309;
+    border-color: #fde68a;
+}
+
+.status-pill-neutral {
+    background-color: #f1f5f9;
+    color: #475569;
+    border-color: #e2e8f0;
+}
+
+/* --- Paginação --- */
+.pagination {
+    gap: 0.25rem;
+}
+
+.page-link {
+    color: var(--recife-blue);
+    border-radius: 8px;
+    border-color: var(--recife-border);
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.page-item.active .page-link {
+    background-color: var(--recife-blue);
+    border-color: var(--recife-blue);
+    color: #ffffff;
+}
+
+/* --- Footer Institucional Recife + Paulo Freire --- */
+.recife-footer {
+    position: relative;
+    background: linear-gradient(180deg, rgba(243, 247, 252, 0.5) 0%, #eaf2fc 100%);
+    border-top: 1px solid var(--recife-border);
+    overflow: hidden;
+    min-height: 92px;
+}
+
+.recife-footer-skyline {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 420px;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0.55;
+    transform: scaleX(-1);
+}
+
+.recife-footer-skyline-svg {
+    width: 100%;
+    height: 100%;
+}
+
+.recife-footer-wave {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 180px;
+    height: 82px;
+    pointer-events: none;
+}
+
+.recife-footer-wave svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.recife-footer-inner {
+    z-index: 2;
+}
+
+.recife-quote-box {
+    max-width: 640px;
+}
+
+.recife-quote-mark {
+    font-family: Georgia, serif;
+    font-size: 3rem;
+    line-height: 0.8;
+    color: #93c5fd;
+    font-weight: 700;
+    user-select: none;
+    margin-top: 0.2rem;
+}
+
+.recife-quote-text {
+    font-size: 0.86rem;
+    font-style: italic;
+    color: var(--recife-muted);
+    line-height: 1.45;
+}
+
+.recife-quote-author {
+    font-size: 0.82rem;
+    font-style: normal;
+    font-weight: 700;
+    color: var(--recife-navy);
+}
+
+.recife-footer-brand {
+    padding-right: 4.5rem;
+    padding-left: 1.5rem;
+    border-left: 1px solid #cbd5e1;
+}
+
+.recife-footer-logo {
+    height: 54px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.login-brand-logo {
+    height: 68px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    display: inline-block;
+}
+
+.recife-footer-crest {
+    width: 40px;
+    height: 44px;
+    color: var(--recife-blue);
+}
+
+.recife-wordmark-city {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--recife-blue);
+    line-height: 1;
+}
+
+.recife-wordmark-sub {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--recife-navy);
+    margin-top: 2px;
+}
+
+/* --- Login Page --- */
+.login-page {
+    background: linear-gradient(135deg, #001c5c 0%, #002c84 45%, #0047b3 100%) !important;
+    min-height: 100vh;
+    position: relative;
+    overflow: hidden;
+    padding: 1.5rem;
+}
+
+.login-wave-decor {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.login-card {
+    border-radius: 20px !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    box-shadow: 0 24px 60px rgba(0, 12, 42, 0.35) !important;
+    position: relative;
+    z-index: 2;
+}
+
+.login-brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1rem;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #003893 0%, #0052cc 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(0, 71, 179, 0.25);
+}
+
+/* --- Scrollbar customizada para sidebar --- */
+.sidebar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 2px;
+}
+
+/* --- Sidebar Toggle (Desktop & Mobile) --- */
+.sidebar.toggled {
+    margin-left: calc(-1 * var(--sidebar-width));
+}
+
+.sidebar.toggled ~ #page-content-wrapper {
+    margin-left: 0;
+}
+
+@media (max-width: 991.98px) {
+    .sidebar {
+        margin-left: calc(-1 * var(--sidebar-width));
+    }
+
+    .sidebar.show {
+        margin-left: 0;
+    }
+
+    #page-content-wrapper {
+        margin-left: 0;
+    }
+
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 18, 56, 0.5);
+        backdrop-filter: blur(2px);
+        z-index: 1035;
+    }
+
+    .sidebar-overlay.show {
+        display: block;
+    }
+
+    .recife-footer-brand {
+        border-left: none;
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .page-main-container {
+        padding: 1rem !important;
+    }
+
+    .recife-page-hero {
+        padding: 1rem;
+    }
+
+    .recife-hero-title {
+        font-size: 1.4rem;
+    }
+
+    .hero-icon-badge {
+        width: 42px;
+        height: 42px;
+        font-size: 1.2rem;
+    }
+}
+
+/* --- Impressão --- */
+@media print {
+    .sidebar,
+    .top-navbar,
+    #sidebarToggle,
+    .btn,
+    .recife-footer,
+    .no-print {
+        display: none !important;
+    }
+
+    #page-content-wrapper {
+        margin-left: 0 !important;
+    }
+
+    body {
+        background: #ffffff !important;
+    }
+
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #dee2e6 !important;
+    }
+}

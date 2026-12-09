@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% from 'components/recife_branding.html' import render_page_hero %}
+{% block title %}Comunicados - {{ school_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Início</a></li>
+<li class="breadcrumb-item active">Comunicados</li>
+{% endblock %}
+
+{% block content %}
+{{ render_page_hero(
+    'Mural de Avisos e Comunicados',
+    'Informativos oficiais da secretaria e da equipe pedagógica.',
+    'chat-square-text-fill',
+    url_for('announcements.create') if current_user.has_permission('announcements.create') else None,
+    'Novo Comunicado'
+) }}
+
+    <div class="row">
+        {% for announcement in announcements %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 shadow-sm {% if announcement.id not in reads %}border-primary border-2{% endif %}">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    {% if announcement.priority == 'urgent' %}
+                        <span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> Urgente</span>
+                    {% elif announcement.priority == 'important' %}
+                        <span class="badge bg-warning text-dark"><i class="bi bi-star"></i> Importante</span>
+                    {% else %}
+                        <span class="badge bg-info"><i class="bi bi-info-circle"></i> Normal</span>
+                    {% endif %}
+                    <small class="text-muted">{{ announcement.published_at.strftime('%d/%m/%Y') if announcement.published_at else '' }}</small>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ announcement.title }}</h5>
+                    <p class="card-text text-truncate">{{ announcement.content }}</p>
+                </div>
+                <div class="card-footer bg-white border-top-0 d-flex justify-content-between align-items-center">
+                    <small class="text-muted">Por: {{ announcement.author.username }}</small>
+                    <a href="{{ url_for('announcements.detail', id=announcement.id) }}" class="btn btn-outline-primary btn-sm">
+                        {% if announcement.id not in reads %}Ler agora{% else %}Visualizar{% endif %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="alert alert-info text-center shadow-sm">
+                <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                Você não possui nenhum comunicado no momento.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% endblock %}

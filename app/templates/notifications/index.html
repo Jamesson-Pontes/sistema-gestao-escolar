@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% from 'components/recife_branding.html' import render_page_hero %}
+{% block title %}Notificações - {{ school_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Início</a></li>
+<li class="breadcrumb-item active">Notificações</li>
+{% endblock %}
+
+{% block content %}
+{{ render_page_hero(
+    'Notificações',
+    'Acompanhe alertas do sistema, prazos e avisos direcionados a você.',
+    'bell-fill'
+) }}
+
+<div class="d-flex justify-content-end mb-3">
+    <form action="{{ url_for('notifications.read_all') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-check2-all me-1"></i> Marcar todas como lidas
+        </button>
+    </form>
+</div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary">Suas Notificações</h6>
+            <div>
+                <a href="{{ url_for('notifications.index', unread='false') }}" class="btn btn-sm {% if not unread_only %}btn-primary{% else %}btn-outline-primary{% endif %}">Todas</a>
+                <a href="{{ url_for('notifications.index', unread='true') }}" class="btn btn-sm {% if unread_only %}btn-primary{% else %}btn-outline-primary{% endif %}">Não lidas</a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="list-group list-group-flush">
+                {% for notif in pagination.items %}
+                <div class="list-group-item list-group-item-action d-flex justify-content-between align-items-center p-3 {% if not notif.read_at %}bg-light border-start border-primary border-4{% endif %}">
+                    <div class="d-flex w-100 justify-content-between">
+                        <div>
+                            <h6 class="mb-1 fw-bold">{{ notif.title }}</h6>
+                            <p class="mb-1 text-muted">{{ notif.message }}</p>
+                            <small class="text-secondary"><i class="bi bi-clock"></i> {{ notif.created_at.strftime('%d/%m/%Y %H:%M') }}</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if not notif.read_at %}
+                            <form action="{{ url_for('notifications.read', id=notif.id) }}" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-primary" title="Marcar como lida e ir">
+                                    <i class="bi bi-check2"></i> Ler
+                                </button>
+                            </form>
+                            {% elif notif.link %}
+                            <a href="{{ notif.link }}" class="btn btn-sm btn-outline-secondary" title="Acessar">
+                                <i class="bi bi-box-arrow-up-right"></i> Acessar
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted">
+                    <i class="bi bi-bell-slash fs-1 d-block mb-3"></i>
+                    Nenhuma notificação encontrada.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <div class="card-footer bg-white">
+            <nav aria-label="Page navigation" class="mt-2">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('notifications.index', page=pagination.prev_num, unread=unread_only) if pagination.has_prev else '#' }}">Anterior</a>
+                    </li>
+                    {% for p in pagination.iter_pages() %}
+                        {% if p %}
+                            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('notifications.index', page=p, unread=unread_only) }}">{{ p }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('notifications.index', page=pagination.next_num, unread=unread_only) if pagination.has_next else '#' }}">Próxima</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}

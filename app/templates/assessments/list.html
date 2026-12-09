@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from 'components/recife_branding.html' import render_page_hero %}
+
+{% block title %}Avaliações - {{ school_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Início</a></li>
+<li class="breadcrumb-item active">Avaliações</li>
+{% endblock %}
+
+{% block content %}
+{{ render_page_hero(
+    'Avaliações',
+    'Gerencie provas, trabalhos, pesos e lançamento de notas.',
+    'pencil-square',
+    url_for('assessments.create') if current_user.has_permission('assessments.create') else None,
+    'Nova Avaliação'
+) }}
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Título</th>
+                        <th>Turma</th>
+                        <th>Disciplina</th>
+                        <th>Período</th>
+                        <th>Data</th>
+                        <th>Valor</th>
+                        <th class="text-end pe-4">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assessment in assessments.items %}
+                    <tr>
+                        <td class="ps-4">
+                            <strong>{{ assessment.title }}</strong><br>
+                            <small class="text-muted">{{ assessment.assessment_type|title }}</small>
+                        </td>
+                        <td><span class="badge bg-primary-subtle text-primary rounded-pill">{{ assessment.school_class.name }}</span></td>
+                        <td>{{ assessment.subject.name }}</td>
+                        <td>{{ assessment.period.name }}</td>
+                        <td>{{ assessment.date.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ assessment.max_value }} (Peso: {{ assessment.weight }})</td>
+                        <td class="text-end pe-4">
+                            <div class="d-inline-flex gap-1">
+                                {% if current_user.has_permission('grades.create') %}
+                                <a href="{{ url_for('assessments.grades', id=assessment.id) }}" class="btn btn-sm btn-success" title="Lançar Notas">
+                                    <i class="bi bi-journal-check me-1"></i>Lançar Notas
+                                </a>
+                                {% endif %}
+                                {% if current_user.has_permission('assessments.edit') %}
+                                <a href="{{ url_for('assessments.edit', id=assessment.id) }}" class="btn btn-action-circle" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% endif %}
+                                {% if current_user.has_permission('assessments.delete') %}
+                                <form action="{{ url_for('assessments.archive', id=assessment.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Tem certeza que deseja arquivar esta avaliação?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-action-circle text-danger border-danger-subtle" title="Arquivar">
+                                        <i class="bi bi-archive"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            Nenhuma avaliação encontrada.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if assessments.pages > 1 %}
+    <div class="card-footer py-3">
+        <nav aria-label="Navegação de páginas">
+            <ul class="pagination justify-content-center mb-0">
+                <li class="page-item {% if not assessments.has_prev %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('assessments.index', page=assessments.prev_num) if assessments.has_prev else '#' }}">Anterior</a>
+                </li>
+                {% for p in assessments.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if p %}
+                        <li class="page-item {% if p == assessments.page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('assessments.index', page=p) }}">{{ p }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {% if not assessments.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('assessments.index', page=assessments.next_num) if assessments.has_next else '#' }}">Próxima</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

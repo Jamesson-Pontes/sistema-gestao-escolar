@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from 'components/recife_branding.html' import render_page_hero %}
+
+{% block title %}Usuários - {{ school_name }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Início</a></li>
+<li class="breadcrumb-item active">Usuários</li>
+{% endblock %}
+
+{% block content %}
+{{ render_page_hero(
+    'Usuários',
+    'Administre contas de acesso e perfis de permissão do sistema.',
+    'person-gear',
+    url_for('users.create') if current_user.has_permission('users.create') else None,
+    'Novo Usuário'
+) }}
+
+<!-- Filtros -->
+<div class="recife-filter-card card mb-4">
+    <div class="card-body p-3 p-md-4">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="search" class="form-label">Buscar</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" name="search" id="search" value="{{ search }}" placeholder="Nome ou e-mail">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label for="role_id" class="form-label">Papel</label>
+                <select class="form-select" name="role_id" id="role_id">
+                    <option value="">Todos</option>
+                    {% for r in roles %}
+                    <option value="{{ r.id }}" {{ 'selected' if role_id == r.id }}>{{ r.description or r.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="status" class="form-label">Status</label>
+                <select class="form-select" name="status" id="status">
+                    <option value="">Todos</option>
+                    <option value="active" {{ 'selected' if status == 'active' }}>Ativo</option>
+                    <option value="inactive" {{ 'selected' if status == 'inactive' }}>Inativo</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel-fill me-1"></i>Filtrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabela -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-4">Usuário</th>
+                    <th>E-mail</th>
+                    <th>Papel</th>
+                    <th>Status</th>
+                    <th>Último Login</th>
+                    <th class="text-end pe-4">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="recife-avatar">{{ u.username[:2].upper() }}</div>
+                            <a href="{{ url_for('users.detail', user_id=u.id) }}" class="fw-bold text-dark text-decoration-none">
+                                {{ u.username }}
+                            </a>
+                        </div>
+                    </td>
+                    <td>{{ u.email }}</td>
+                    <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">{{ u.role.description or u.role.name }}</span></td>
+                    <td>
+                        {% if u.active %}
+                        <span class="status-pill status-pill-active"><i class="bi bi-check-circle-fill"></i>Ativo</span>
+                        {% else %}
+                        <span class="status-pill status-pill-inactive"><i class="bi bi-x-circle-fill"></i>Inativo</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ u.last_login.strftime('%d/%m/%Y %H:%M') if u.last_login else '-' }}</td>
+                    <td class="text-end pe-4">
+                        <div class="d-inline-flex gap-1">
+                            <a href="{{ url_for('users.detail', user_id=u.id) }}" class="btn btn-action-circle" title="Visualizar">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if current_user.has_permission('users.edit') %}
+                            <a href="{{ url_for('users.edit', user_id=u.id) }}" class="btn btn-action-circle" title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-5">Nenhum usuario encontrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Paginação -->
+{% if pagination.pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination justify-content-center">
+        {% if pagination.has_prev %}
+        <li class="page-item"><a class="page-link" href="?page={{ pagination.prev_num }}&search={{ search }}&role_id={{ role_id or '' }}&status={{ status }}">Anterior</a></li>
+        {% endif %}
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+            <li class="page-item {{ 'active' if p == pagination.page }}"><a class="page-link" href="?page={{ p }}&search={{ search }}&role_id={{ role_id or '' }}&status={{ status }}">{{ p }}</a></li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ pagination.next_num }}&search={{ search }}&role_id={{ role_id or '' }}&status={{ status }}">Proximo</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

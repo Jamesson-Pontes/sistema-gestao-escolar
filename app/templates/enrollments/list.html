@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% from 'components/recife_branding.html' import render_page_hero %}
+
+{% block title %}Matrículas - {{ school_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Início</a></li>
+<li class="breadcrumb-item active">Matrículas</li>
+{% endblock %}
+
+{% block content %}
+{{ render_page_hero(
+    'Matrículas',
+    'Gerencie matrículas, enturmações e movimentações dos estudantes.',
+    'card-checklist',
+    url_for('enrollments.create') if can_create else None,
+    'Nova Matrícula'
+) }}
+
+<!-- Filtros e Busca -->
+<div class="recife-filter-card card mb-4">
+    <div class="card-body p-3 p-md-4">
+        <form method="GET" action="{{ url_for('enrollments.index') }}" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="q" class="form-label">Buscar</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" id="q" name="q" class="form-control" placeholder="Aluno (Nome/CPF) ou ID..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label for="year_id" class="form-label">Ano Letivo</label>
+                <select id="year_id" name="year_id" class="form-select">
+                    <option value="">Todos</option>
+                    {% for y in years %}
+                    <option value="{{ y.id }}" {% if year_id|string == y.id|string %}selected{% endif %}>{{ y.year }} {% if y.active %}(Ativo){% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="class_id" class="form-label">Turma</label>
+                <select id="class_id" name="class_id" class="form-select">
+                    <option value="">Todas</option>
+                    {% for c in classes %}
+                    <option value="{{ c.id }}" {% if class_id|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="status" class="form-label">Situação</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Todas</option>
+                    <option value="ativa" {% if status == 'ativa' %}selected{% endif %}>Ativa</option>
+                    <option value="pendente" {% if status == 'pendente' %}selected{% endif %}>Pendente</option>
+                    <option value="transferida" {% if status == 'transferida' %}selected{% endif %}>Transferida</option>
+                    <option value="cancelada" {% if status == 'cancelada' %}selected{% endif %}>Cancelada</option>
+                    <option value="concluida" {% if status == 'concluida' %}selected{% endif %}>Concluída</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel-fill me-2"></i>Filtrar</button>
+                <a href="{{ url_for('enrollments.index') }}" class="btn btn-outline-secondary">Limpar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lista -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Aluno</th>
+                        <th>Ano Letivo</th>
+                        <th>Turma</th>
+                        <th>Data</th>
+                        <th>Situação</th>
+                        <th class="text-end pe-4">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for enr in enrollments.items %}
+                    <tr>
+                        <td class="ps-4 fw-bold">
+                            <a href="{{ url_for('students.detail', student_id=enr.student.id) }}" class="text-decoration-none text-dark">
+                                {{ enr.student.full_name }}
+                            </a>
+                        </td>
+                        <td>{{ enr.school_year.year }}</td>
+                        <td>
+                            <a href="{{ url_for('classes.detail', id=enr.school_class.id) }}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill text-decoration-none">
+                                {{ enr.school_class.name }}
+                            </a>
+                        </td>
+                        <td>{{ enr.enrollment_date.strftime('%d/%m/%Y') }}</td>
+                        <td>
+                            {% if enr.status == 'ativa' %}
+                            <span class="status-pill status-pill-active"><i class="bi bi-check-circle-fill"></i>Ativa</span>
+                            {% elif enr.status == 'pendente' %}
+                            <span class="status-pill status-pill-warning"><i class="bi bi-hourglass-split"></i>Pendente</span>
+                            {% elif enr.status == 'transferida' %}
+                            <span class="status-pill status-pill-neutral">Transferida</span>
+                            {% elif enr.status == 'concluida' %}
+                            <span class="status-pill status-pill-active">Concluída</span>
+                            {% else %}
+                            <span class="status-pill status-pill-inactive"><i class="bi bi-x-circle-fill"></i>Cancelada</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <a href="{{ url_for('enrollments.detail', id=enr.id) }}" class="btn btn-action-circle" title="Ver Detalhes">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">Nenhuma matrícula encontrada.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if enrollments.pages > 1 %}
+    <div class="card-footer py-3">
+        <nav aria-label="Navegação de matrículas">
+            <ul class="pagination justify-content-center mb-0">
+                <li class="page-item {% if not enrollments.has_prev %}disabled{% endif %}">
+                    <a class="page-link" href="{% if enrollments.has_prev %}{{ url_for('enrollments.index', page=enrollments.prev_num, q=search, status=status, year_id=year_id, class_id=class_id) }}{% else %}#{% endif %}">Anterior</a>
+                </li>
+
+                {% for p in enrollments.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if p %}
+                        <li class="page-item {% if p == enrollments.page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('enrollments.index', page=p, q=search, status=status, year_id=year_id, class_id=class_id) }}">{{ p }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+
+                <li class="page-item {% if not enrollments.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="{% if enrollments.has_next %}{{ url_for('enrollments.index', page=enrollments.next_num, q=search, status=status, year_id=year_id, class_id=class_id) }}{% else %}#{% endif %}">Próxima</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
