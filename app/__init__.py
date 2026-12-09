@@ -31,15 +31,38 @@ def create_app(config_name=None):
 
     @login_manager.user_loader
     def load_user(user_id):
-        """Carrega o usuário pelo ID (exigido pelo Flask-Login)."""
+        """Carrega usuario, Role e perfil em 1 unica query JOIN (evita 4-5 round-trips)."""
+        from sqlalchemy.orm import joinedload
         from app.models.user import User
-        return db.session.get(User, int(user_id))
+        return (
+            User.query.options(
+                joinedload(User.role),
+                joinedload(User.student_profile),
+                joinedload(User.teacher_profile),
+                joinedload(User.guardian_profile),
+                joinedload(User.employee_profile),
+            )
+            .filter_by(id=int(user_id))
+            .first()
+        )
 
     # Importar models para que Flask-Migrate os detecte
     from app import models  # noqa: F401
+    from app.services.rbac_cache import rbac_cache
+    from app.utils.observability import init_observability
+
+    # Evita vazamento de cache entre fixtures/apps distintos em suites de teste
+    rbac_cache.clear_all()
 
     # Registrar blueprints
     _register_blueprints(app)
+
+    # Ativa Server-Timing W3C + Query Budget Guard
+    init_observability(
+        app,
+        db,
+        max_queries=int(app.config.get('QUERY_BUDGET_MAX', 8)),
+    )
 
     # Registrar error handlers
     _register_error_handlers(app)
@@ -57,9 +80,19 @@ def create_app(config_name=None):
     @app.context_processor
     def inject_globals():
         from flask_login import current_user
+
+        unread_count = 0
+        if current_user.is_authenticated and current_user.has_permission('notifications.view'):
+            def _load_unread(uid: int) -> int:
+                from app.models.notification import Notification
+                return Notification.query.filter_by(user_id=uid, read_at=None).count()
+
+            unread_count = rbac_cache.get_unread_count(current_user.id, _load_unread)
+
         return {
             'school_name': app.config.get('SCHOOL_NAME', 'SGE'),
             'school_abbreviation': app.config.get('SCHOOL_ABBREVIATION', 'SGE'),
+            'unread_notifications_count': unread_count,
         }
 
     # Headers de Segurança
@@ -78,6 +111,10 @@ def create_app(config_name=None):
 
 def _register_blueprints(app):
     """Registra todos os blueprints da aplicação."""
+    from app.routes.health import health_bp
+    app.register_blueprint(health_bp)
+    csrf.exempt(health_bp)
+
     from app.routes.main import main_bp
     app.register_blueprint(main_bp)
 

@@ -1,25 +1,58 @@
+# ==============================================================================
+# Blueprint otimizado do Render (Plano Free - 512 MB RAM / Custo R$ 0)
+#
+# ATENCAO CRITICA DE TOPOLOGIA:
+# - Render esta fixado em region: virginia (US East).
+# - Crie seu projeto Neon em aws-us-east-1 (N. Virginia) para RTT de 1-4 ms.
+# - Use a connection string POOLED do Neon (hostname contendo "-pooler")
+#   na variavel DATABASE_URL no painel do Render.
+# - Nota: o Render nao altera a regiao de um servico ja existente; crie um
+#   novo servico usando este Blueprint para aplicar region: virginia.
+# ==============================================================================
+
 services:
   - type: web
     name: sistema-gestao-escolar
     runtime: python
     plan: free
-    region: oregon
+    region: virginia
+    healthCheckPath: /healthz
     buildCommand: ./build.sh
-    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 2 --timeout 60 --max-requests 500 --max-requests-jitter 50 --access-logfile - --error-logfile - "wsgi:app"
+    startCommand: >-
+      gunicorn "wsgi:app"
+      --bind 0.0.0.0:$PORT
+      --worker-class gthread
+      --workers 1
+      --threads 4
+      --preload
+      --timeout 60
+      --keep-alive 5
+      --max-requests 500
+      --max-requests-jitter 50
+      --access-logfile -
+      --error-logfile -
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
       - key: FLASK_CONFIG
         value: production
       - key: FLASK_APP
         value: run.py
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: DB_MAX_OVERFLOW
+        value: "2"
+      - key: QUERY_BUDGET_MAX
+        value: "8"
+      - key: SERVER_TIMING_ENABLED
+        value: "true"
+      - key: SEED_DEMO_DATA
+        value: "true"
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: INITIAL_ADMIN_PASSWORD
         sync: false
-      - key: DB_POOL_SIZE
-        value: "5"
-      - key: DB_MAX_OVERFLOW
-        value: "5"
-      - key: SEED_DEMO_DATA
-        value: "true"

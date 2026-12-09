@@ -54,11 +54,27 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     }
 
-    // Inicializa contador
-    updateBadge();
-    
-    // Atualiza a cada 60s
-    setInterval(updateBadge, 60000);
+    let lastCheckedAt = Date.now();
+
+    // Se o SSR ja hidratou o badge inicial, evita cascata HTTP no carregamento
+    if (badge.dataset.ssrInitialized !== '1') {
+        updateBadge();
+    }
+
+    // Atualiza a cada 60s apenas se a aba estiver visivel
+    setInterval(() => {
+        if (!document.hidden) {
+            lastCheckedAt = Date.now();
+            updateBadge();
+        }
+    }, 60000);
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && (Date.now() - lastCheckedAt) > 30000) {
+            lastCheckedAt = Date.now();
+            updateBadge();
+        }
+    });
 
     // Carrega a lista quando o dropdown for aberto
     dropdown.addEventListener('show.bs.dropdown', function () {

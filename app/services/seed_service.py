@@ -239,6 +239,8 @@ def seed_role_permissions():
             role.permissions.append(perm)
 
     db.session.commit()
+    from app.services.rbac_cache import rbac_cache
+    rbac_cache.invalidate_all_roles()
     print('  Permissoes associadas as roles')
 
 

@@ -4,10 +4,16 @@ from app.services.audit_service import log_action
 from sqlalchemy import func
 
 def _get_min_attendance():
-    config = SystemConfig.query.filter_by(key='frequencia_minima').first()
-    if config and config.value:
+    from app.services.rbac_cache import rbac_cache
+
+    def _load_configs():
+        return {c.key: c.value for c in SystemConfig.query.all()}
+
+    configs = rbac_cache.get_system_configs(_load_configs)
+    val = configs.get('frequencia_minima')
+    if val:
         try:
-            return float(config.value)
+            return float(val)
         except ValueError:
             pass
     return 75.0

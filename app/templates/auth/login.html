@@ -90,5 +90,15 @@ document.getElementById('togglePassword').addEventListener('click', function() {
         icon.classList.replace('bi-eye-slash', 'bi-eye');
     }
 });
+
+// Pre-aquece o compute do Neon em paralelo enquanto o usuario digita as credenciais
+window.addEventListener('DOMContentLoaded', () => {
+    fetch('/auth/warmup', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'fetch' },
+        priority: 'low',
+        keepalive: true
+    }).catch(() => {});
+});
 </script>
 {% endblock %}

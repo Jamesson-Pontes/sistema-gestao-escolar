@@ -7,7 +7,7 @@ from app.forms.guardian_forms import StudentGuardianForm
 from app.services.student_service import (
     search_students, create_student, update_student, deactivate_student,
     activate_student, can_view_student, can_edit_student, can_manage_guardians,
-    get_student_history
+    get_student_history, get_student_list_metadata
 )
 from app.services.guardian_service import link_guardian_to_student, unlink_guardian, set_primary_guardian
 from app.utils.decorators import permission_required
@@ -29,7 +29,15 @@ def index():
         per_page = 20
 
     pagination = search_students(query=query, status=status, page=page, per_page=per_page, user=current_user)
-    return render_template('students/index.html', pagination=pagination, query=query, status=status)
+    active_enrollments, primary_guardians = get_student_list_metadata(pagination.items)
+    return render_template(
+        'students/index.html',
+        pagination=pagination,
+        query=query,
+        status=status,
+        active_enrollments=active_enrollments,
+        primary_guardians=primary_guardians,
+    )
 
 @students_bp.route('/novo', methods=['GET', 'POST'])
 @login_required

@@ -36,6 +36,11 @@ class Config:
     MAX_LOGIN_ATTEMPTS = int(os.environ.get('MAX_LOGIN_ATTEMPTS', 5))
     LOCKOUT_DURATION_MINUTES = int(os.environ.get('LOCKOUT_DURATION_MINUTES', 15))
 
+    # Observabilidade & Performance
+    QUERY_BUDGET_MAX = int(os.environ.get('QUERY_BUDGET_MAX', 8))
+    QUERY_BUDGET_STRICT = os.environ.get('QUERY_BUDGET_STRICT', 'false').lower() in ('true', '1', 'yes')
+    SERVER_TIMING_ENABLED = os.environ.get('SERVER_TIMING_ENABLED', 'true').lower() in ('true', '1', 'yes')
+
 
 class DevelopmentConfig(Config):
     """Configuração de desenvolvimento."""
@@ -95,9 +100,13 @@ class ProductionConfig(Config):
         engine_opts = {'pool_pre_ping': True}
         if not db_url.startswith('sqlite:'):
             engine_opts.update({
-                'pool_recycle': 280,
-                'pool_size': int(os.environ.get('DB_POOL_SIZE', 5)),
-                'max_overflow': int(os.environ.get('DB_MAX_OVERFLOW', 5)),
+                'pool_recycle': 240,  # < 300s (janela de hibernacao do Neon)
+                'pool_size': int(os.environ.get('DB_POOL_SIZE', 3)),
+                'max_overflow': int(os.environ.get('DB_MAX_OVERFLOW', 2)),
+                'connect_args': {
+                    'connect_timeout': 10,
+                    'sslmode': os.environ.get('DB_SSLMODE', 'require'),
+                },
             })
         app.config['SQLALCHEMY_ENGINE_OPTIONS'] = engine_opts
 

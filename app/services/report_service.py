@@ -1,11 +1,6 @@
 import csv
+import gc
 import io
-try:
-    import openpyxl
-    import weasyprint
-except Exception:
-    openpyxl = None
-    weasyprint = None
 
 from datetime import datetime
 from flask import render_template, current_app
@@ -37,9 +32,11 @@ def generate_csv(headers, data, filename="relatorio.csv"):
     return output.getvalue(), filename
 
 def generate_excel(headers, data, filename="relatorio.xlsx"):
-    if not openpyxl:
+    try:
+        import openpyxl
+    except Exception:
         return b'Excel export requires openpyxl', filename
-        
+
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Relatório"
@@ -57,10 +54,13 @@ def generate_excel(headers, data, filename="relatorio.xlsx"):
     return output.getvalue(), filename
 
 def generate_pdf(html_content, filename="relatorio.pdf"):
-    if not weasyprint:
+    try:
+        import weasyprint
+    except Exception:
         return html_content.encode('utf-8'), filename
-        
+
     pdf_bytes = weasyprint.HTML(string=html_content).write_pdf()
+    gc.collect()
     return pdf_bytes, filename
 
 def get_students_report(filters, user, page=None, per_page=None):
