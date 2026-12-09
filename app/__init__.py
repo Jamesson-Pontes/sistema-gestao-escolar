@@ -12,7 +12,10 @@ def create_app(config_name=None):
         config_name = 'development'
 
     app = Flask(__name__)
-    app.config.from_object(config[config_name])
+    cfg_cls = config[config_name]
+    app.config.from_object(cfg_cls)
+    if hasattr(cfg_cls, 'init_app'):
+        cfg_cls.init_app(app)
     app.url_map.strict_slashes = False
 
     # Inicializar extensões

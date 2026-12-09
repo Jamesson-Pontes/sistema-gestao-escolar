@@ -222,11 +222,12 @@ def seed_students():
 
     db.session.commit()
 
-    # Matricular alunos na primeira turma
+    # Matricular apenas os alunos de exemplo criados nesta seed na primeira turma
     sy = SchoolYear.query.filter_by(year=2026).first()
-    first_class = SchoolClass.query.filter_by(school_year_id=sy.id).first()
+    first_class = SchoolClass.query.filter_by(school_year_id=sy.id).order_by(SchoolClass.id.asc()).first()
     if first_class:
-        students = Student.query.all()
+        demo_cpfs = [cpf for _, cpf, _ in students_data]
+        students = Student.query.filter(Student.cpf.in_(demo_cpfs)).all()
         for student in students:
             if not Enrollment.query.filter_by(
                 student_id=student.id, school_year_id=sy.id
@@ -318,6 +319,8 @@ def seed_database():
 
 
 if __name__ == '__main__':
+    if os.environ.get('FLASK_CONFIG') == 'production' or os.environ.get('FLASK_ENV') == 'production':
+        raise SystemExit('ERRO: seed.py é apenas para desenvolvimento. Use "flask bootstrap-prod" em produção.')
     app = create_app(os.environ.get('FLASK_CONFIG', 'development'))
     with app.app_context():
         seed_database()
