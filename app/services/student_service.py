@@ -111,6 +111,50 @@ def search_students(query=None, status=None, class_id=None, page=1, per_page=20,
     
     return base_query.paginate(page=page, per_page=per_page, error_out=False)
 
+
+def get_student_list_metadata(students):
+    """Pre-carrega em lote (O(1) queries) turmas ativas e responsaveis principais.
+
+    Elimina queries N+1 no template students/index.html ao listar 20+ alunos.
+    """
+    student_ids = [s.id for s in students]
+    if not student_ids:
+        return {}, {}
+
+    from sqlalchemy.orm import joinedload
+    from app.models.enrollment import Enrollment
+    from app.models.student_guardian import StudentGuardian
+
+    enrollments = (
+        Enrollment.query
+        .options(joinedload(Enrollment.school_class))
+        .filter(
+            Enrollment.student_id.in_(student_ids),
+            Enrollment.status == 'ativa',
+        )
+        .order_by(Enrollment.id.asc())
+        .all()
+    )
+    active_enrollments = {}
+    for enroll in enrollments:
+        active_enrollments.setdefault(enroll.student_id, enroll)
+
+    guardian_links = (
+        StudentGuardian.query
+        .options(joinedload(StudentGuardian.guardian))
+        .filter(
+            StudentGuardian.student_id.in_(student_ids),
+            StudentGuardian.is_primary.is_(True),
+        )
+        .order_by(StudentGuardian.id.asc())
+        .all()
+    )
+    primary_guardians = {}
+    for link in guardian_links:
+        primary_guardians.setdefault(link.student_id, link)
+
+    return active_enrollments, primary_guardians
+
 def create_student(data, user_id):
     """Cria um novo aluno."""
     if data.get('cpf'):

@@ -64,6 +64,33 @@ def get_admin_dashboard_data():
     }
 
 
+def get_admin_charts_payload():
+    """Retorna contagem de alunos matriculados por turma em 1 query agregada com cache."""
+    from app.services.rbac_cache import rbac_cache
+
+    def _load_charts():
+        rows = (
+            db.session.query(
+                SchoolClass.name,
+                func.count(Enrollment.id).label('total'),
+            )
+            .outerjoin(
+                Enrollment,
+                (Enrollment.school_class_id == SchoolClass.id) & (Enrollment.status == 'ativa'),
+            )
+            .filter(SchoolClass.status == 'ativa')
+            .group_by(SchoolClass.id, SchoolClass.name)
+            .order_by(SchoolClass.name.asc())
+            .all()
+        )
+        return {
+            'labels': [row.name for row in rows],
+            'data': [int(row.total or 0) for row in rows],
+        }
+
+    return rbac_cache.get_dashboard_payload('admin_charts', _load_charts)
+
+
 def get_secretary_dashboard_data():
     """Dados operacionais para a secretaria."""
     stats = {

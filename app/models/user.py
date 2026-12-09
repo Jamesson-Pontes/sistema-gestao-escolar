@@ -74,18 +74,37 @@ class User(UserMixin, TimestampMixin, db.Model):
         self.last_login = datetime.now(timezone.utc)
         db.session.commit()
 
+    def _get_cached_permissions(self):
+        """Retorna frozenset de permissoes via cache RBAC em memoria (O(1))."""
+        from app.services.rbac_cache import rbac_cache
+
+        if self.role_id is None:
+            if getattr(self, 'role', None):
+                if self.role.name == 'admin':
+                    return frozenset({'*'})
+                return frozenset(p.name for p in self.role.permissions)
+            return frozenset()
+
+        def _load_role_perms(role_id: int):
+            from app.models.role import Role
+            role = db.session.get(Role, role_id)
+            if not role:
+                return ()
+            if role.name == 'admin':
+                return ('*',)
+            return [p.name for p in role.permissions]
+
+        return rbac_cache.get_role_permissions(self.role_id, _load_role_perms)
+
     def has_permission(self, permission_name):
         """Verifica se o usuario possui a permissao especificada via sua Role."""
-        if self.role.name == 'admin':
-            return True
-        return any(p.name == permission_name for p in self.role.permissions)
+        perms = self._get_cached_permissions()
+        return '*' in perms or permission_name in perms
 
     def has_any_permission(self, *permission_names):
         """Verifica se o usuario possui pelo menos uma das permissoes."""
-        if self.role.name == 'admin':
-            return True
-        user_perms = {p.name for p in self.role.permissions}
-        return bool(user_perms & set(permission_names))
+        perms = self._get_cached_permissions()
+        return '*' in perms or bool(perms.intersection(permission_names))
 
     @property
     def profile(self):

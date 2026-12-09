@@ -85,7 +85,7 @@
                         </td>
                         <td>{{ student.birth_date.strftime('%d/%m/%Y') if student.birth_date else '-' }}</td>
                         <td>
-                            {% set active_enroll = student.enrollments.filter_by(status='ativa').first() %}
+                            {% set active_enroll = active_enrollments.get(student.id) if active_enrollments is defined else student.enrollments.filter_by(status='ativa').first() %}
                             {% if active_enroll %}
                                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">{{ active_enroll.school_class.name }}</span>
                             {% else %}
@@ -93,7 +93,7 @@
                             {% endif %}
                         </td>
                         <td>
-                            {% set primary = student.guardian_links.filter_by(is_primary=True).first() %}
+                            {% set primary = primary_guardians.get(student.id) if primary_guardians is defined else student.guardian_links.filter_by(is_primary=True).first() %}
                             {% if primary %}
                                 {{ primary.guardian.full_name }} <small class="text-muted">({{ primary.relationship }})</small>
                             {% else %}

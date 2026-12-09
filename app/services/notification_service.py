@@ -1,5 +1,6 @@
 from app.extensions import db
 from app.models import Notification
+from app.services.rbac_cache import rbac_cache
 from datetime import datetime
 
 def create_notification(user_id, notification_type, title, message, link=None, reference_id=None):
@@ -18,6 +19,7 @@ def create_notification(user_id, notification_type, title, message, link=None, r
     )
     db.session.add(notif)
     db.session.commit()
+    rbac_cache.invalidate_unread(user_id)
     return notif
 
 def mark_as_read(notification_id, user_id):
@@ -25,11 +27,13 @@ def mark_as_read(notification_id, user_id):
     if notif and not notif.read_at:
         notif.read_at = datetime.now()
         db.session.commit()
+        rbac_cache.invalidate_unread(user_id)
     return notif
 
 def mark_all_as_read(user_id):
     Notification.query.filter_by(user_id=user_id, read_at=None).update({Notification.read_at: datetime.now()})
     db.session.commit()
+    rbac_cache.invalidate_unread(user_id)
 
 def get_unread_count(user_id):
     return Notification.query.filter_by(user_id=user_id, read_at=None).count()
