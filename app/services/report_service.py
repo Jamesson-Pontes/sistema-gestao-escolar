@@ -68,15 +68,23 @@ def get_students_report(filters, user, page=None, per_page=None):
     
     # RBAC Filters
     if user.role.name == 'responsavel':
+        if not user.profile:
+            return [], None if not (page and per_page) else _apply_pagination(query.filter(False), page, per_page)
         student_ids = [s.id for s in user.profile.students]
         query = query.filter(Student.id.in_(student_ids))
     elif user.role.name == 'professor':
+        if not user.profile:
+            return ([], None) if not (page and per_page) else _apply_pagination(query.filter(False), page, per_page)
         class_ids = [ct.class_id for ct in user.profile.class_links]
+        if not class_ids:
+            return ([], None) if not (page and per_page) else _apply_pagination(query.filter(False), page, per_page)
         query = query.join(Enrollment).filter(
             Enrollment.school_class_id.in_(class_ids),
             Enrollment.status == 'ativa'
         )
     elif user.role.name == 'aluno':
+        if not user.profile:
+            return ([], None) if not (page and per_page) else _apply_pagination(query.filter(False), page, per_page)
         query = query.filter(Student.id == user.profile.id)
         
     # User Filters

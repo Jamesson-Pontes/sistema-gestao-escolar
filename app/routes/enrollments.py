@@ -173,8 +173,10 @@ def edit(id):
 @bp.route('/<int:id>/transferir', methods=['GET', 'POST'])
 @login_required
 def transfer(id):
+    if not can_transfer_enrollment(current_user):
+        abort(403)
     enrollment = Enrollment.query.get_or_404(id)
-    if not can_transfer_enrollment(current_user) or enrollment.status not in ['ativa', 'pendente']:
+    if enrollment.status not in ['ativa', 'pendente']:
         flash('Apenas matrículas ativas ou pendentes podem ser transferidas.', 'warning')
         return redirect(url_for('enrollments.detail', id=enrollment.id))
         
@@ -202,8 +204,10 @@ def transfer(id):
 @bp.route('/<int:id>/cancelar', methods=['GET', 'POST'])
 @login_required
 def cancel(id):
+    if not can_cancel_enrollment(current_user):
+        abort(403)
     enrollment = Enrollment.query.get_or_404(id)
-    if not can_cancel_enrollment(current_user) or enrollment.status in ['cancelada', 'concluida', 'transferida']:
+    if enrollment.status in ['cancelada', 'concluida', 'transferida']:
         flash('Situação da matrícula não permite cancelamento.', 'warning')
         return redirect(url_for('enrollments.detail', id=enrollment.id))
         
@@ -219,8 +223,10 @@ def cancel(id):
 @bp.route('/<int:id>/concluir', methods=['GET', 'POST'])
 @login_required
 def complete(id):
+    if not can_complete_enrollment(current_user):
+        abort(403)
     enrollment = Enrollment.query.get_or_404(id)
-    if not can_complete_enrollment(current_user) or enrollment.status != 'ativa':
+    if enrollment.status != 'ativa':
         flash('Apenas matrículas ativas podem ser concluídas.', 'warning')
         return redirect(url_for('enrollments.detail', id=enrollment.id))
         

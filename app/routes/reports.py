@@ -35,7 +35,7 @@ def students_report():
         'school_class_id': request.args.get('school_class_id', type=int)
     }
     
-    export_format = request.args.get('export')
+    export_format = request.args.get('export') or request.args.get('format')
     
     # Se for exportação, busca sem paginação
     if export_format:
@@ -83,28 +83,37 @@ def report_card(student_id):
         
     student = Student.query.get_or_404(student_id)
     
-    # RBAC para aluno e responsável
-    if current_user.role.name == 'aluno' and current_user.profile.id != student.id:
-        flash('Acesso negado.', 'danger')
-        return redirect(url_for('main.dashboard'))
-    if current_user.role.name == 'responsavel':
+    # RBAC para aluno, responsável e professor
+    if current_user.role.name == 'aluno':
+        if not current_user.profile or current_user.profile.id != student.id:
+            flash('Acesso negado.', 'danger')
+            return redirect(url_for('main.dashboard'))
+    elif current_user.role.name == 'responsavel':
+        if not current_user.profile:
+            flash('Acesso negado.', 'danger')
+            return redirect(url_for('main.dashboard'))
         student_ids = [s.id for s in current_user.profile.students]
         if student.id not in student_ids:
             flash('Acesso negado.', 'danger')
             return redirect(url_for('main.dashboard'))
-            
+    elif current_user.role.name == 'professor':
+        from app.services.student_service import can_view_student
+        if not can_view_student(current_user, student):
+            flash('Acesso negado.', 'danger')
+            return redirect(url_for('main.dashboard'))
+
     # Pega o ano letivo ativo ou selecionado
     year_id = request.args.get('year_id', type=int)
     if not year_id:
-        current_year = SchoolYear.query.filter_by(is_current=True).first()
+        current_year = SchoolYear.query.filter_by(active=True).first()
         if current_year:
             year_id = current_year.id
-            
+
     report = None
     if year_id:
         report = get_full_report_card(student.id, year_id)
-        
-    export_format = request.args.get('export')
+
+    export_format = request.args.get('export') or request.args.get('format') or request.args.get('format')
     if export_format == 'pdf' and report:
         html = render_template('reports/pdf_report_card.html', report=report)
         pdf_content, filename = generate_pdf(html, f"boletim_{student.full_name}.pdf")

@@ -41,22 +41,79 @@ def _fill_activity_choices(form, user, current_teacher_id=None):
             form.teacher_id.data = current_teacher_id
         return True
 
+def _can_view_activity(user, activity):
+    if user.role.name in ['admin', 'secretaria']:
+        return True
+    if not user.profile:
+        return False
+    if user.role.name == 'professor':
+        if activity.teacher_id == user.profile.id:
+            return True
+        from app.services.class_service import can_view_class
+        return can_view_class(user, activity.school_class)
+    if user.role.name == 'aluno':
+        if activity.status in ['rascunho', 'cancelada']:
+            return False
+        class_ids = {e.school_class_id for e in user.profile.enrollments.filter_by(status='ativa').all()}
+        return activity.school_class_id in class_ids
+    if user.role.name == 'responsavel':
+        if activity.status in ['rascunho', 'cancelada']:
+            return False
+        class_ids = set()
+        for s in user.profile.students:
+            for e in s.enrollments.filter_by(status='ativa').all():
+                class_ids.add(e.school_class_id)
+        return activity.school_class_id in class_ids
+    return False
+
+
+def _can_manage_activity(user, activity):
+    if user.role.name in ['admin', 'secretaria']:
+        return True
+    if user.role.name == 'professor':
+        teacher = Teacher.query.filter_by(user_id=user.id).first()
+        return teacher is not None and activity.teacher_id == teacher.id
+    return False
+
+
 @bp.route('/')
 @permission_required('activities.view')
 def index():
     page = request.args.get('page', 1, type=int)
     status_filter = request.args.get('status', '')
-    
+
     query = Activity.query
-    
+
     if current_user.role.name == 'professor':
         teacher = Teacher.query.filter_by(user_id=current_user.id).first()
         if teacher:
             query = query.filter_by(teacher_id=teacher.id)
-    
+        else:
+            query = query.filter(Activity.id == -1)
+    elif current_user.role.name == 'aluno':
+        if not current_user.profile:
+            query = query.filter(Activity.id == -1)
+        else:
+            class_ids = [e.school_class_id for e in current_user.profile.enrollments.filter_by(status='ativa').all()]
+            if class_ids:
+                query = query.filter(Activity.school_class_id.in_(class_ids), Activity.status.in_(['publicada', 'encerrada']))
+            else:
+                query = query.filter(Activity.id == -1)
+    elif current_user.role.name == 'responsavel':
+        if not current_user.profile:
+            query = query.filter(Activity.id == -1)
+        else:
+            class_ids = []
+            for s in current_user.profile.students:
+                class_ids.extend([e.school_class_id for e in s.enrollments.filter_by(status='ativa').all()])
+            if class_ids:
+                query = query.filter(Activity.school_class_id.in_(class_ids), Activity.status.in_(['publicada', 'encerrada']))
+            else:
+                query = query.filter(Activity.id == -1)
+
     if status_filter:
         query = query.filter_by(status=status_filter)
-        
+
     activities = query.order_by(Activity.created_at.desc()).paginate(page=page, per_page=15)
     return render_template('activities/index.html', activities=activities, status_filter=status_filter)
 
@@ -86,27 +143,20 @@ def create():
 @permission_required('activities.view')
 def detail(id):
     activity = Activity.query.get_or_404(id)
-    
-    # Aluno/Resp só veem se publicada ou encerrada
-    if current_user.role.name in ['aluno', 'responsavel'] and activity.status in ['rascunho', 'cancelada']:
+    if not _can_view_activity(current_user, activity):
         abort(403)
-        
     return render_template('activities/detail.html', activity=activity)
 
 @bp.route('/<int:id>/editar', methods=['GET', 'POST'])
 @permission_required('activities.edit')
 def edit(id):
     activity = Activity.query.get_or_404(id)
-    
-    # Professor só edita as próprias
-    if current_user.role.name == 'professor':
-        teacher = Teacher.query.filter_by(user_id=current_user.id).first()
-        if activity.teacher_id != teacher.id:
-            abort(403)
-            
+    if not _can_manage_activity(current_user, activity):
+        abort(403)
+
     form = ActivityForm(obj=activity)
     _fill_activity_choices(form, current_user, activity.teacher_id)
-    
+
     if form.validate_on_submit():
         try:
             update_activity(activity.id, form.data, current_user.id)
@@ -114,28 +164,33 @@ def edit(id):
             return redirect(url_for('activities.detail', id=activity.id))
         except ValueError as e:
             flash(str(e), 'danger')
-            
+
     return render_template('activities/form.html', form=form, title='Editar Atividade')
 
 @bp.route('/<int:id>/cancelar', methods=['GET', 'POST'])
 @permission_required('activities.edit')
 def cancel(id):
     activity = Activity.query.get_or_404(id)
+    if not _can_manage_activity(current_user, activity):
+        abort(403)
     if activity.status == 'cancelada':
         flash('Atividade já cancelada.', 'info')
         return redirect(url_for('activities.detail', id=id))
-        
+
     form = ActivityCancelForm()
     if form.validate_on_submit():
         change_activity_status(activity.id, 'cancelada', current_user.id, reason=form.reason.data)
         flash('Atividade cancelada com sucesso.', 'warning')
         return redirect(url_for('activities.detail', id=activity.id))
-        
+
     return render_template('activities/cancel.html', form=form, activity=activity)
 
 @bp.route('/<int:id>/excluir', methods=['POST'])
 @permission_required('activities.delete')
 def delete(id):
+    activity = Activity.query.get_or_404(id)
+    if not _can_manage_activity(current_user, activity):
+        abort(403)
     delete_activity(id, current_user.id)
     flash('Atividade excluída permanentemente.', 'success')
     return redirect(url_for('activities.index'))

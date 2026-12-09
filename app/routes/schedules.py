@@ -1,24 +1,29 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
 from flask_login import current_user
 from app.models import SchoolClass, Schedule, Subject, Teacher
 from app.forms.schedule_forms import ScheduleForm
 from app.services.schedule_service import create_schedule, update_schedule, delete_schedule
+from app.services.class_service import can_view_class
 from app.utils.decorators import permission_required
 
 bp = Blueprint('schedules', __name__, url_prefix='/horarios')
 
 def _fill_choices(form, school_class):
-    # Only subjects attached to this class
-    subjects = school_class.subjects
+    # Only subjects attached to this class (fallback to active subjects if none linked yet)
+    subjects = [link.subject for link in school_class.subject_links if link.subject]
+    if not subjects:
+        subjects = Subject.query.filter_by(status='ativa').order_by(Subject.name).all()
     form.subject_id.choices = [(s.id, s.name) for s in subjects]
     # Teachers active
-    teachers = Teacher.query.filter_by(status='ativo').all()
+    teachers = Teacher.query.filter_by(status='ativo').order_by(Teacher.full_name).all()
     form.teacher_id.choices = [(t.id, t.name) for t in teachers]
 
 @bp.route('/turma/<int:class_id>')
 @permission_required('schedules.view')
 def class_schedule(class_id):
     school_class = SchoolClass.query.get_or_404(class_id)
+    if not can_view_class(current_user, school_class):
+        abort(403)
     schedules = Schedule.query.filter_by(school_class_id=class_id).order_by(Schedule.start_time).all()
     
     # Montar a matriz: dict[time][day] = list[sch]
