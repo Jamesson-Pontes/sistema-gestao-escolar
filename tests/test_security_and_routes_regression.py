@@ -146,3 +146,29 @@ def test_unlinked_profiles_do_not_crash(app, client):
     assert client.get('/matriculas/').status_code == 200
     assert client.get('/relatorios/alunos').status_code == 200
     assert client.get('/frequencia/', follow_redirects=True).status_code == 200
+
+
+def test_bootstrap_prod_populates_demo_when_empty(app, monkeypatch):
+    monkeypatch.setenv('INITIAL_ADMIN_PASSWORD', 'SenhaForteProd123!')
+    monkeypatch.delenv('SEED_DEMO_DATA', raising=False)
+    runner = app.test_cli_runner()
+    res = runner.invoke(args=['bootstrap-prod'])
+    assert res.exit_code == 0
+
+    with app.app_context():
+        assert User.query.filter_by(username='admin').first() is not None
+        assert User.query.filter_by(username='professor').first() is not None
+        assert User.query.filter_by(username='aluno').first() is not None
+        assert Subject.query.count() == 8
+        assert Teacher.query.count() == 5
+        assert SchoolClass.query.count() == 4
+        assert Student.query.count() == 6
+        assert Enrollment.query.count() == 6
+        assert Schedule.query.count() == 2
+
+    # Idempotente na segunda execucao
+    res2 = runner.invoke(args=['bootstrap-prod'])
+    assert res2.exit_code == 0
+    with app.app_context():
+        assert Teacher.query.count() == 5
+        assert Student.query.count() == 6

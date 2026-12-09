@@ -135,4 +135,17 @@ def bootstrap_prod_cmd():
         else:
             click.echo('Aviso: INITIAL_ADMIN_PASSWORD ausente ou < 10 caracteres; crie o admin via "flask create-admin".')
 
+    seed_flag = os.environ.get('SEED_DEMO_DATA', '').strip().lower()
+    if seed_flag not in ('0', 'false', 'no'):
+        from app.models import Subject, SchoolClass, Teacher
+        from app.services.demo_seed_service import seed_demo_data
+        is_empty_school = (
+            Subject.query.count() == 0
+            and SchoolClass.query.count() == 0
+            and Teacher.query.count() == 0
+        )
+        if seed_flag in ('1', 'true', 'yes') or is_empty_school:
+            seed_demo_data()
+            click.echo('Dados iniciais de demonstracao populados.')
+
     click.echo('Bootstrap de producao concluido!')
