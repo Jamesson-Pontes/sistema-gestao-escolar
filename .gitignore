@@ -26,6 +26,8 @@ instance/
 
 # Banco de desenvolvimento
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 
@@ -51,8 +53,8 @@ app/static/reports/
 
 # Arquivos gerados
 generated/
-dist/
-build/
+/dist/
+/build/
 
 # IDE
 .vscode/
@@ -66,12 +68,14 @@ Thumbs.db
 *.pem
 *.key
 *.crt
+*.p12
+*.pfx
 
-# Node
+# Node (caso ferramentas externas sejam usadas)
 node_modules/
-package-lock.json
-package.json
 
 # Cache
 .cache/
+.ruff_cache/
+.mypy_cache/
 migrations/versions/__pycache__/

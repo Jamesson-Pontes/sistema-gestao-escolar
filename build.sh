@@ -7,18 +7,8 @@ pip install -r requirements.txt
 export FLASK_APP=run.py
 export FLASK_CONFIG="${FLASK_CONFIG:-production}"
 
-# Executa migrações no banco de dados de produção
+# Executa migracoes no banco de dados de producao
 flask db upgrade
 
-# Garante roles, permissões e usuário administrador inicial (idempotente)
-flask seed-permissions
-python -c "
-from app import create_app
-from app.models.user import User
-import seed
-app = create_app('production')
-with app.app_context():
-    if not User.query.filter_by(username='admin').first():
-        seed.seed_admin_user()
-        seed.seed_school_year()
-"
+# Inicializa roles, permissoes, configs e admin inicial (sem expor senha nos logs)
+flask bootstrap-prod

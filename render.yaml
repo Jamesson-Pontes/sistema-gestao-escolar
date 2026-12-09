@@ -5,13 +5,19 @@ services:
     plan: free
     region: oregon
     buildCommand: ./build.sh
-    startCommand: gunicorn -w 2 -b 0.0.0.0:$PORT "app:create_app()"
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 2 --timeout 60 --max-requests 500 --max-requests-jitter 50 --access-logfile - --error-logfile - "wsgi:app"
     envVars:
-      - key: FLASK_ENV
-        value: production
       - key: FLASK_CONFIG
         value: production
+      - key: FLASK_APP
+        value: run.py
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "5"

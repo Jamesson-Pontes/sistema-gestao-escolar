@@ -56,7 +56,9 @@ class TestingConfig(Config):
 
 
 class ProductionConfig(Config):
-    """Configuração de produção."""
+    """Configuração de produção com validação fail-fast."""
+    DEBUG = False
+    TESTING = False
     _db_url = os.environ.get('DATABASE_URL') or os.environ.get('POSTGRES_URL') or os.environ.get('POSTGRES_PRISMA_URL')
     if _db_url and _db_url.startswith('postgres://'):
         _db_url = _db_url.replace('postgres://', 'postgresql+psycopg2://', 1)
@@ -65,10 +67,39 @@ class ProductionConfig(Config):
     SQLALCHEMY_DATABASE_URI = _db_url or 'sqlite:////tmp/school_prod.db'
     SQLALCHEMY_ENGINE_OPTIONS = {
         'pool_pre_ping': True,
-        'pool_recycle': 280,
     }
     # Em produção com HTTPS, habilitar cookie seguro
     SESSION_COOKIE_SECURE = True
+
+    @classmethod
+    def init_app(cls, app):
+        secret = os.environ.get('SECRET_KEY')
+        if not secret or len(secret) < 32 or secret == 'chave-temporaria-trocar-em-producao':
+            raise RuntimeError('FATAL: SECRET_KEY ausente ou insegura em produção.')
+
+        db_url = (
+            os.environ.get('DATABASE_URL')
+            or os.environ.get('POSTGRES_URL')
+            or os.environ.get('POSTGRES_PRISMA_URL')
+        )
+        if not db_url:
+            raise RuntimeError('FATAL: DATABASE_URL não configurada em produção.')
+
+        if db_url.startswith('postgres://'):
+            db_url = db_url.replace('postgres://', 'postgresql+psycopg2://', 1)
+        elif db_url.startswith('postgresql://'):
+            db_url = db_url.replace('postgresql://', 'postgresql+psycopg2://', 1)
+
+        app.config['SECRET_KEY'] = secret
+        app.config['SQLALCHEMY_DATABASE_URI'] = db_url
+        engine_opts = {'pool_pre_ping': True}
+        if not db_url.startswith('sqlite:'):
+            engine_opts.update({
+                'pool_recycle': 280,
+                'pool_size': int(os.environ.get('DB_POOL_SIZE', 5)),
+                'max_overflow': int(os.environ.get('DB_MAX_OVERFLOW', 5)),
+            })
+        app.config['SQLALCHEMY_ENGINE_OPTIONS'] = engine_opts
 
 
 config = {
