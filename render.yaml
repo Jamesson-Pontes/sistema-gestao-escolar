@@ -21,3 +21,5 @@ services:
         value: "5"
       - key: DB_MAX_OVERFLOW
         value: "5"
+      - key: SEED_DEMO_DATA
+        value: "true"
